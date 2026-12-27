@@ -50,22 +50,29 @@ hitlPolicy:
   version: 1                     # optional; must be 1
   default: approve               # allow | approve | block | deny (only tightens)
   classes:
-    read: allow                  # allow | auto | approve | block | deny
+    read: allow                  # allow | approve | block | deny
     write: approve               # allow | approve | block | deny  (allow: see below)
     destructive: block           # approve | block | deny          (never allow)
   tools:                         # keys: exact tool names or * globs (case-sensitive); values lowercase
-    "lookup_*": read             # glob → read | write | destructive (class) or approve | auto | deny (action)
+    "lookup_*": read             # glob → read | write | destructive (class) or approve | deny (action)
     "delete_*": deny
     "erp_post_invoice": allow    # exact name only → allow | ask: the tool's own level (see below)
   connectors:                    # per server_label → read | write | destructive: approve | block
     erp: { write: block }
+  conversation_modes:            # optional; both keys required
+    offered: [plan, ask, auto]   # must hold plan, and ask when it holds auto; default [plan, ask]
+    default: ask                 # one of offered
+  judge:                         # optional; notes for the automatic approver, read only where auto is offered
+    environment: ["Staging resets nightly"]
+    allow: ["Posting drafts"]
+    soft_deny: ["Refunds"]
 ```
 
 Where the deployment offers Always allow, `write: allow`, an exact tool rule `allow` or `ask`, and `connectors` loosen the policy; elsewhere they are refused on save. The most specific level wins: a tool's own level over its connector's, a connector's over `classes`. It never beats a matching `deny` or `block`, Plan mode, a matching `approve` rule, a tool that always needs a person, or the built-in `Bash`. `apply` writes the policy as a new version, which records who saved it.
 
-`approve` pauses the run for a human (exit 3). `auto` lets the platform's auto-approver decide; until it is enabled it pauses like `approve`. `block` and `deny` refuse the call; the model is told. An `auto` rule may not match a destructive tool.
+`approve` pauses the run for a human (exit 3). `block` and `deny` refuse the call; the model is told.
 
-For a write, `auto` reaches the auto-approver only when the tool is declared harmless (`destructiveHint: false` and `openWorldHint: false`) or an exact rule names it (`"refund_order": auto`; a glob does not name). Any other write under `auto` pauses like `approve`. For a tool that is not named, the approver still sends money, deletion and access-rights calls to a person, even when the user asked. Name a tool only when the user's clear request should be enough for it.
+There is no `auto` level. To let the automatic approver take calls off the person, offer the `auto` conversation mode: in it, an `approve` call goes to the approver when it is a read, or when the tool is declared harmless (`destructiveHint: false` and `openWorldHint: false`). Every other `approve` call waits for a person.
 
 ## skills (bindings)
 
