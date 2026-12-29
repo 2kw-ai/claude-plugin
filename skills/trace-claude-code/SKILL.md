@@ -135,8 +135,8 @@ Every value is forced by the 2kw backend, not chosen for style — do not "simpl
 - **`OTEL_METRICS_EXPORTER=none`, `OTEL_LOGS_EXPORTER=none`** — 2kw exposes only a traces
   ingestion route. Leaving these on makes the SDK retry against endpoints that do not
   exist.
-- **`http/protobuf`** — there is no gRPC listener, and the JSON encoder silently corrupts
-  trace IDs. Never `grpc`, never `http/json`.
+- **`http/protobuf`** — works with every backend version. There is no gRPC listener, and backends up
+  to 8.10 refuse `http/json`.
 - **Explicit `OTEL_SERVICE_NAME` / `service.name`** — without it every span is filed under
   `unknown`.
 - **The signal-specific `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`** — the generic endpoint
